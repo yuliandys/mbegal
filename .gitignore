@@ -1,0 +1,19 @@
+# Data runtime & rahasia — jangan di-commit
+downloads/
+password.txt
+notes.json
+*.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+_tmp_*/
+debug_*/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Artefak build (bisa dibuat ulang: build-singlefile.sh)
+dist/*.pyz

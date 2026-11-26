@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mbegal — Video Downloader</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">Mbegal<span>⬇</span></div>
+  <div class="tag">Download video dari link apapun <span id="sniffBadge" class="chip" style="display:none">Sniffer aktif</span></div>
+</header>
+
+<main>
+  <section class="card panel" id="panel-add">
+    <label for="url">Tempel link video</label>
+    <textarea id="url" rows="2" placeholder="https://www.youtube.com/watch?v=... &#10;Boleh banyak link, 1 baris 1 link"></textarea>
+    <div class="actions">
+      <button id="btnPaste" class="ghost">📋 Tempel</button>
+      <a id="bookmarklet" class="ghostlink" href="#" title="Seret ke bookmark bar browser">🔖 Kirim ke Mbegal</a>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="quality">Kualitas</label>
+        <select id="quality">
+          <option value="best">Terbaik</option>
+          <option value="2160">2160p (4K)</option>
+          <option value="1440">1440p</option>
+          <option value="1080">1080p</option>
+          <option value="720" selected>720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+          <option value="worst">Paling kecil</option>
+        </select>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="audio">
+        <span></span> Audio saja (MP3)
+      </label>
+    </div>
+
+    <label class="switch" style="margin-top:4px">
+      <input type="checkbox" id="autosave">
+      <span></span> Simpan otomatis ke perangkat ini setelah selesai
+    </label>
+
+    <details class="adv">
+      <summary>Pengaturan lanjutan</summary>
+      <div class="field">
+        <label for="stream">Link stream (master.m3u8 / .mpd) — opsional</label>
+        <input id="stream" type="text" placeholder="https://.../master.m3u8">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="referer">Referer — opsional</label>
+          <input id="referer" type="text" placeholder="https://situsasal.com/">
+        </div>
+        <div class="field">
+          <label for="browser">Cookie dari browser</label>
+          <select id="browser">
+            <option value="">Tidak pakai</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Edge</option>
+            <option value="firefox">Firefox</option>
+            <option value="brave">Brave</option>
+            <option value="chromium">Chromium</option>
+          </select>
+        </div>
+      </div>
+      <label class="switch" style="margin-top:10px">
+        <input type="checkbox" id="scanBrowser">
+        <span></span> Pindai pakai browser (lebih dalam, lebih lambat)
+      </label>
+    </details>
+
+    <div class="actions">
+      <button id="btnInfo" class="ghost">🔍 Cek Info</button>
+      <button id="btnScan" class="ghost">📡 Pindai Halaman</button>
+      <button id="btnSmart" class="ghost">🛡️ Tembus Iklan</button>
+      <button id="btnDownload" class="primary">⬇ Download</button>
+    </div>
+    <div id="msg" class="msg"></div>
+
+    <div id="infoCard" class="info hidden">
+      <img id="infoThumb" alt="">
+      <div>
+        <div id="infoTitle" class="info-title"></div>
+        <div id="infoMeta" class="info-meta"></div>
+        <div id="infoFormats" class="info-meta"></div>
+      </div>
+    </div>
+
+    <div id="scanCard" class="info" style="display:none">
+      <div style="flex:1">
+        <div class="info-title">Hasil Pindai Halaman</div>
+        <div class="info-meta">Centang file yang mau diunduh.</div>
+        <div id="scanItems" class="scan-items"></div>
+        <div class="actions">
+          <button id="btnScanAll" class="ghost">Pilih Semua</button>
+          <button id="btnScanDownload" class="primary">⬇ Unduh Terpilih (0)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card panel" id="panel-jobs">
+    <h2>Proses Download <span id="queueInfo" class="info-meta"></span></h2>
+    <div id="jobs" class="jobs"><p class="empty">Belum ada proses berjalan.</p></div>
+    <div class="actions">
+      <button id="btnClearDone" class="ghost">Hapus selesai</button>
+      <button id="btnClearErr" class="ghost">Hapus gagal</button>
+    </div>
+    <h2 style="margin-top:22px">Hasil Download</h2>
+    <div id="files" class="files"><p class="empty">Belum ada file.</p></div>
+  </section>
+
+  <section class="card panel" id="panel-notes">
+    <h2>Catatan</h2>
+    <textarea id="notes" rows="12" placeholder="Tulis apa saja — tersimpan otomatis & tersinkron antar perangkat yang membuka Mbegal ini."></textarea>
+    <div class="info-meta" id="notesStatus">—</div>
+    <div class="actions">
+      <button id="btnNotesCopy" class="ghost">Salin catatan</button>
+    </div>
+  </section>
+
+  <p class="foot">Support: YouTube, TikTok, Instagram, Facebook, X/Twitter, Vimeo & 1000+ situs (yt-dlp) + halaman web lain lewat Sniffer (HLS/DASH).<br>
+  Video ber-DRM (Netflix dll) tidak bisa & tidak akan dilewati. Situs yang butuh login: pakai Cookie dari browser atau versi CLI <code>--cookies</code>.</p>
+</main>
+
+<nav id="tabbar">
+  <button data-tab="panel-add" class="on">➕ Tambah</button>
+  <button data-tab="panel-jobs">⬇ Unduhan <span id="tabBadge" class="tab-badge" style="display:none">0</span></button>
+  <button data-tab="panel-notes">📝 Catatan</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+[Unit]
+# Mbegal — Video Downloader (single-file pyz)
+Description=Mbegal Video Downloader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# --- WAJIB disesuaikan ---
+# User/Group non-root yang menjalankan layanan (jangan root).
+User=mbegal
+Group=mbegal
+
+# Folder kerja: tempat mbegal.pyz berada. Di sinilah folder downloads/,
+# notes.json, dan password.txt akan dibuat & dibaca.
+WorkingDirectory=/opt/mbegal
+
+# Perintah menjalankan. Pastikan path python3 & mbegal.pyz benar.
+ExecStart=/usr/bin/python3 /opt/mbegal/mbegal.pyz
+
+# --- Pengaturan (opsional) ---
+Environment=PORT=8090
+# Dengarkan di semua antarmuka (akses dari HP/perangkat lain). Ganti ke
+# 127.0.0.1 kalau mau lokal saja (mis. di belakang reverse proxy).
+Environment=HOST=0.0.0.0
+Environment=VDL_MAX_PARALLEL=2
+# Folder hasil (default: downloads/ di WorkingDirectory). Boleh path absolut:
+# Environment=VDL_DOWNLOADS=/data/mbegal/downloads
+#
+# Password: DISARANKAN pakai file password.txt di WorkingDirectory
+# (echo "passwordku" > /opt/mbegal/password.txt) daripada menaruhnya di sini,
+# karena Environment bisa terbaca lewat `systemctl show`. Kalau tetap mau:
+# Environment=VDL_PASSWORD=passwordku
+
+# --- Keandalan ---
+Restart=always
+RestartSec=3
+# Boot ulang server tidak akan mematikan unduhan yang tersimpan; job berjalan
+# memang berhenti saat restart — itu wajar.
+
+# --- Pengamanan ringan (aman untuk app ini) ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+# ReadWritePaths= tidak perlu selama downloads/ ada di dalam WorkingDirectory
+# milik User di atas. Kalau VDL_DOWNLOADS menunjuk ke luar, daftarkan di sini:
+# ReadWritePaths=/data/mbegal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+AKSES Mbegal DARI PERANGKAT LAIN
+==============================
+
+1) Satu WiFi (paling gampang)
+   Jalankan start-server, buka http://<IP-komputer>:8090 di HP.
+   Isi password.txt dulu supaya aman.
+
+2) Tailscale (dari mana saja, privat — disarankan)
+   - Install Tailscale di komputer & HP, login akun yang sama.
+   - Jalankan start-server di komputer.
+   - Di HP buka http://<nama-mesin>.<tailnet>.ts.net:8090
+     atau http://100.x.x.x:8090 (IP Tailscale komputer).
+   - Host *.ts.net dan IP 100.x memang diizinkan oleh Mbegal.
+
+3) Tailscale Funnel (PUBLIK — siapa pun dengan link bisa membuka)
+   - WAJIB password.txt terisi, tanpa kecuali.
+   - Jalankan funnel-on, salin alamat https://....ts.net yang tampil.
+   - Matikan dengan funnel-off bila selesai.
+
+Catatan: Mbegal menolak Host selain localhost / IP privat / *.ts.net,
+jadi jangan pakai tunnel publik lain (ngrok dll) — akan ditolak 403.
