@@ -2,6 +2,8 @@
 downloads/
 password.txt
 notes.json
+terabox-cookie.json
+terabox-cookie.txt
 *.log
 
 # Python

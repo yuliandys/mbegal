@@ -141,6 +141,30 @@ agar tidak mati saat layar terkunci).
 
 Windows: ganti `./mbegal.sh` dengan `mbegal.bat`.
 
+## Link Terabox
+
+Mbegal bisa mengunduh video dari link berbagi **Terabox** (terabox.com,
+1024terabox.com, mirrobox.com, dan domain cermin lainnya) — yt-dlp tidak
+mendukung Terabox, jadi Mbegal memakai API web resmi Terabox
+(`terabox.py`): tempel saja link `https://terabox.com/s/...` seperti
+biasa, di Web UI maupun CLI. Kalau isinya folder, semua file video di
+dalamnya (termasuk subfolder) ikut diunduh; file non-video dilewati.
+
+**Satu syarat dari Terabox sendiri:** API mereka menolak permintaan
+tanpa sesi login. Jadi isi dulu **Cookie Terabox** sekali saja:
+
+- Web UI: Pengaturan lanjutan → kolom "Cookie Terabox" → Simpan
+  (tersimpan di server, mode 0600, tidak pernah ditampilkan lagi), atau
+- file `terabox-cookie.txt` berisi cookie di folder Mbegal, atau
+- variabel lingkungan `TERABOX_COOKIE`.
+
+Cara mengambil cookie: login ke terabox.com di browser → tekan F12 →
+tab Application/Storage → Cookies → https://www.terabox.com → salin
+nilai `ndus` (format isian: `ndus=NILAI;`). Link berbagi ber-password:
+tambahkan `&pwd=KATA_SANDI` di akhir link-nya. Catatan: kecepatan
+unduh dari Terabox dibatasi oleh server mereka (akun gratis lebih
+lambat) — itu kebijakan Terabox, bukan batas Mbegal.
+
 ## Video yang butuh login (Instagram private, Facebook, dll)
 
 1. Install ekstensi browser **"Get cookies.txt LOCALLY"**

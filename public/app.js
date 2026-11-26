@@ -143,6 +143,14 @@ $("#btnScanDownload").onclick = async () => {
   }catch(e){ setMsg("❌ "+e.message, "err"); }
 };
 
+$("#btnTeraCookie").onclick = async () => {
+  const v = $("#teraCookie").value.trim();
+  if(!v) return setMsg("Tempel cookie Terabox-nya dulu ya.", "err");
+  try{
+    const r = await post("/api/terabox-cookie",{cookie:v});
+    if(r.set){ $("#teraCookie").value = ""; setMsg("✅ Cookie Terabox tersimpan. Link Terabox sekarang bisa diunduh.", "ok"); pollJobs(); }
+  }catch(e){ setMsg("❌ "+e.message, "err"); }
+};
 $("#btnClearDone").onclick = async () => { await post("/api/jobs/clear",{}).catch(()=>{}); pollJobs(); };
 $("#btnClearErr").onclick = async () => { await post("/api/jobs/clear",{errors:true}).catch(()=>{}); pollJobs(); };
 
@@ -221,6 +229,8 @@ async function pollJobs(){
   try{
     const r = await fetch("/api/jobs"); const d = await r.json();
     if(d.max_parallel) $("#queueInfo").textContent = "• maks "+d.max_parallel+" paralel"+(d.auth?" • password aktif 🔒":"");
+    const tc = $("#teraCookieStatus");
+    if(tc) tc.textContent = d.terabox_cookie ? "• tersimpan ✓ (isi lagi untuk mengganti)" : "• belum diisi — link Terabox akan ditolak";
     const badge = $("#sniffBadge");
     if(d.sniffer){ badge.style.display = "inline-block"; }
     const activeN = d.jobs.filter(j=>["queued","downloading","processing"].includes(j.status)).length;

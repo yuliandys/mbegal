@@ -71,6 +71,43 @@ except Exception:
     sniffer = None
     SNIFFER_OK = False
 
+try:
+    import terabox
+    TERABOX_OK = True
+except Exception:
+    terabox = None
+    TERABOX_OK = False
+
+TERABOX_COOKIE_FILE = os.path.join(DATA_DIR, "terabox-cookie.json")
+
+def load_terabox_cookie():
+    for var in ("TERABOX_COOKIE", "MBEGAL_TERABOX_COOKIE"):
+        v = os.environ.get(var, "").strip()
+        if v:
+            return v
+    try:
+        with open(TERABOX_COOKIE_FILE, encoding="utf-8") as f:
+            return (json.load(f).get("cookie") or "").strip()
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(DATA_DIR, "terabox-cookie.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+def save_terabox_cookie(cookie):
+    cookie = (cookie or "").strip()
+    tmp = TERABOX_COOKIE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"cookie": cookie}, f)
+    os.replace(tmp, TERABOX_COOKIE_FILE)
+    try:
+        os.chmod(TERABOX_COOKIE_FILE, 0o600)
+    except Exception:
+        pass
+
+
 def find_ffmpeg():
     p = shutil.which("ffmpeg")
     if p:
@@ -281,6 +318,52 @@ def run_job(jid):
             base_headers = {"User-Agent": sniffer.UA if sniffer else "Mozilla/5.0"}
             if job["referer"]:
                 base_headers["Referer"] = job["referer"]
+
+            if TERABOX_OK and not job["stream"] and terabox.is_terabox(job["url"]):
+                job_log(job, "Link Terabox terdeteksi — memakai API Terabox (yt-dlp tidak mendukung Terabox)")
+                client = terabox.TeraClient(load_terabox_cookie(), log=lambda m: job_log(job, m))
+                try:
+                    videos = client.list_videos(job["url"])
+                except terabox.TeraboxError as e:
+                    job["status"] = "error"
+                    job["error"] = str(e)
+                    job_log(job, f"Gagal: {str(e)[:200]}")
+                    return
+                if not videos:
+                    job["status"] = "error"
+                    job["error"] = "Tidak ada file video di link Terabox ini."
+                    job_log(job, "Gagal: tidak ada file video")
+                    return
+                if job["audio"]:
+                    videos = videos[:1]
+                job_log(job, f"Terabox: {len(videos)} file video ditemukan")
+                total_all = sum(v["size"] for v in videos) or 1
+                done_bytes = 0
+                results = []
+                for idx, v in enumerate(videos, 1):
+                    job_log(job, f"Terabox {idx}/{len(videos)}: {v['name']} ({v['size'] / 1048576:.1f} MB)")
+                    dest = os.path.join(tmpdir, os.path.basename(v["name"]) or "video.mp4")
+                    base_done = done_bytes
+                    def prog(d, t, _b=base_done):
+                        job["percent"] = round(min(99.0, (_b + d) / total_all * 100), 1)
+                    client.download(v, dest, progress=prog)
+                    done_bytes += v["size"]
+                    if job["audio"] and FFMPEG:
+                        mp3 = os.path.splitext(dest)[0] + ".mp3"
+                        r = subprocess.run([FFMPEG, "-y", "-i", dest, "-vn", "-c:a", "libmp3lame", "-b:a", "192k", mp3],
+                                           capture_output=True, text=True, timeout=1800)
+                        if r.returncode == 0 and os.path.isfile(mp3):
+                            os.remove(dest)
+                            dest = mp3
+                    finalize(job, dest, {"title": os.path.splitext(v["name"])[0]})
+                    results.append((job["filename"], job["size"]))
+                job["status"] = "done"
+                job["percent"] = 100.0
+                job["filename"] = results[0][0]
+                job["size"] = sum(s for _, s in results)
+                if len(results) > 1:
+                    job_log(job, f"Terabox selesai: {len(results)} file — " + ", ".join(n for n, _ in results))
+                return
 
             candidates = []
             sniffed = False
@@ -550,7 +633,8 @@ class Handler(BaseHTTPRequestHandler):
             with jobs_lock:
                 data = sorted(jobs.values(), key=lambda j: j["created"], reverse=True)[:50]
             return self.send_json({"jobs": data, "ytdlp": YTDLP_OK, "sniffer": SNIFFER_OK,
-                                   "auth": bool(PASSWORD), "max_parallel": MAX_PARALLEL})
+                                   "auth": bool(PASSWORD), "max_parallel": MAX_PARALLEL,
+                                   "terabox_cookie": bool(load_terabox_cookie())})
         if path == "/api/files":
             return self.send_json({"files": list_files()})
         if path == "/api/notes":
@@ -605,6 +689,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/notes":
             rev = write_notes(data.get("text", ""))
             return self.send_json({"rev": rev})
+        if path == "/api/terabox-cookie":
+            save_terabox_cookie(data.get("cookie", ""))
+            return self.send_json({"ok": True, "set": bool(load_terabox_cookie())})
         if path == "/api/scan":
             url = (data.get("url") or "").strip()
             if not url:

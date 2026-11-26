@@ -74,6 +74,19 @@ def build_opts(args):
 
 def show_info(url):
     try:
+        import terabox as _tb
+        if _tb.is_terabox(url):
+            cookie = os.environ.get("TERABOX_COOKIE", "").strip()
+            client = _tb.TeraClient(cookie)
+            vids = client.list_videos(url)
+            print(f"Terabox: {len(vids)} file video")
+            for v in vids:
+                print(f"  {v['name']}  ({v['size'] / 1048576:.1f} MB)")
+            return None
+    except Exception as e:
+        print(f"❌ GAGAL info Terabox: {str(e)[:200]}")
+        return None
+    try:
         with YoutubeDL({"quiet": True, "noplaylist": True}) as ydl:
             info = ydl.extract_info(url, download=False)
     except Exception as e:
@@ -95,8 +108,51 @@ def show_info(url):
         print(f"  {str(h):>5}p  {f.get('ext',''):5}  {size_mb:>10}  {f.get('format_note','')}")
     return info
 
+def download_terabox(url, args):
+    """Link Terabox tidak didukung yt-dlp — pakai modul terabox (API resmi)."""
+    import terabox
+    cookie = os.environ.get("TERABOX_COOKIE", "").strip()
+    if not cookie:
+        cf = os.path.join(os.path.dirname(os.path.abspath(__file__)), "terabox-cookie.txt")
+        if os.path.isfile(cf):
+            with open(cf, encoding="utf-8") as f:
+                cookie = f.read().strip()
+    client = terabox.TeraClient(cookie, log=lambda m: print(f"  {m}"))
+    videos = client.list_videos(url)
+    if not videos:
+        print("  ❌ Tidak ada file video di link Terabox ini")
+        return False
+    out_dir = os.path.abspath(args.output)
+    os.makedirs(out_dir, exist_ok=True)
+    ok = True
+    for i, v in enumerate(videos, 1):
+        dest = os.path.join(out_dir, os.path.basename(v["name"]) or "video.mp4")
+        print(f"  ⬇ [{i}/{len(videos)}] {v['name']} ({v['size'] / 1048576:.1f} MB)")
+        last = [-1]
+        def prog(d, t):
+            pct = int(d * 100 / t) if t else 0
+            if pct // 10 != last[0] // 10:
+                last[0] = pct
+                print(f"     {pct}%", end="\r", flush=True)
+        try:
+            client.download(v, dest, progress=prog)
+            print(f"  ✅ BERHASIL: {os.path.basename(dest)}")
+        except Exception as e:
+            ok = False
+            print(f"  ❌ GAGAL: {str(e)[:200]}")
+    return ok
+
 def download_one(url, args):
     print(f"\n▶ {url}")
+    try:
+        import terabox as _tb
+        if _tb.is_terabox(url):
+            return download_terabox(url, args)
+    except Exception as e:
+        print(f"  ❌ GAGAL (Terabox): {str(e)[:300]}")
+        print("     Tips: Terabox butuh cookie akun. Isi file terabox-cookie.txt di folder Mbegal")
+        print("           atau set env TERABOX_COOKIE (dari browser yang login terabox.com).")
+        return False
     try:
         with YoutubeDL(build_opts(args)) as ydl:
             info = ydl.extract_info(url, download=True)

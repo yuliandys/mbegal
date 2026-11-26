@@ -46,6 +46,15 @@
       <span></span> Simpan otomatis ke perangkat ini setelah selesai
     </label>
 
+    <div class="field" style="margin-top:12px">
+      <label for="teraCookie">Cookie Terabox — khusus link terabox.com <span id="teraCookieStatus" style="opacity:.75"></span></label>
+      <div style="display:flex;gap:8px">
+        <input id="teraCookie" type="password" placeholder="ndus=...; BDUSS=... (dari browser yang login Terabox)" style="flex:1">
+        <button id="btnTeraCookie" class="ghost" type="button">Simpan</button>
+      </div>
+      <small style="opacity:.7">Terabox menolak unduhan tanpa sesi login. Cookie disimpan di server Mbegal ini saja (tidak ditampilkan lagi). Cara ambil: login terabox.com di browser → F12 → Application → Cookies → salin nilai ndus.</small>
+    </div>
+
     <details class="adv">
       <summary>Pengaturan lanjutan</summary>
       <div class="field">

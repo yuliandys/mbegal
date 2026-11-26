@@ -14,6 +14,7 @@ STAGE="$(mktemp -d)"
 mkdir -p dist
 cp web.py "$STAGE/__main__.py"
 cp sniffer.py "$STAGE/"
+cp terabox.py "$STAGE/"
 cp -r public "$STAGE/"
 echo "Memasukkan yt-dlp ke arsip..."
 "$PY" -m pip install -q --target "$STAGE" yt-dlp
